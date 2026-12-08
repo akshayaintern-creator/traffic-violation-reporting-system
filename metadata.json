@@ -1,0 +1,6 @@
+{
+  "name": "Traffic Violation Reporting System",
+  "description": "Traffic violation reporting and penalty management system with Admin, Traffic Officer, and Vehicle Owner roles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
