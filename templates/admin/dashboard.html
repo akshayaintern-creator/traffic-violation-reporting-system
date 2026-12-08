@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Traffic System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="bi bi-speedometer2 text-warning me-2"></i>Executive System Dashboard</h3>
+        <p class="text-muted small mb-0">Real-time Traffic Enforcement & Penalty Analytics</p>
+    </div>
+    <div>
+        <a href="{{ url_for('admin.reports') }}" class="btn btn-outline-dark btn-sm font-monospace">
+            <i class="bi bi-list-task me-1"></i> View All Reports
+        </a>
+    </div>
+</div>
+
+<!-- Key Stat Counters -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl">
+        <div class="card card-hover shadow-sm border-0 h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                    <i class="bi bi-person-badge"></i>
+                </div>
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase font-monospace">Traffic Officers</div>
+                    <div class="fs-3 fw-bold text-slate">{{ total_officers }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl">
+        <div class="card card-hover shadow-sm border-0 h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon bg-info bg-opacity-10 text-info">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase font-monospace">Vehicle Owners</div>
+                    <div class="fs-3 fw-bold text-slate">{{ total_owners }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl">
+        <div class="card card-hover shadow-sm border-0 h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon bg-secondary bg-opacity-10 text-dark">
+                    <i class="bi bi-car-front"></i>
+                </div>
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase font-monospace">Vehicles Registered</div>
+                    <div class="fs-3 fw-bold text-slate">{{ total_vehicles }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl">
+        <div class="card card-hover shadow-sm border-0 h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon bg-danger bg-opacity-10 text-danger">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase font-monospace">Total Violations</div>
+                    <div class="fs-3 fw-bold text-slate">{{ total_violations }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl">
+        <div class="card card-hover shadow-sm border-0 h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon bg-success bg-opacity-10 text-success">
+                    <i class="bi bi-currency-dollar"></i>
+                </div>
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase font-monospace">Total Penalties</div>
+                    <div class="fs-3 fw-bold text-success">${{ "{:,.2f}".format(total_fine_amount) }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="row g-4 mb-4">
+    <div class="col-12 col-lg-7">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-slate"><i class="bi bi-pie-chart me-2 text-primary"></i>Violations Distribution by Category</h6>
+            </div>
+            <div class="card-body">
+                <div style="height: 280px; position: relative;">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0 text-slate"><i class="bi bi-bar-chart me-2 text-warning"></i>Penalty Status Breakdown</h6>
+            </div>
+            <div class="card-body">
+                <div style="height: 280px; position: relative;">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Violations Table -->
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-slate text-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-2 text-warning"></i>Recent Violation Incidents</h6>
+        <a href="{{ url_for('admin.reports') }}" class="btn btn-warning btn-sm fw-semibold">View All Reports</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Report #</th>
+                    <th>Vehicle Plate</th>
+                    <th>Category</th>
+                    <th>Date & Time</th>
+                    <th>Location</th>
+                    <th>Fine Amount</th>
+                    <th>Status</th>
+                    <th class="text-end">Evidence</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in recent_violations %}
+                <tr>
+                    <td class="fw-bold font-monospace text-primary">{{ r.report_number }}</td>
+                    <td>
+                        <span class="badge bg-dark font-monospace text-warning px-2 py-1 fs-7">
+                            {{ r.vehicle.registration_number }}
+                        </span>
+                    </td>
+                    <td class="fw-semibold">{{ r.category.name }}</td>
+                    <td class="small text-muted">{{ r.violation_date }} {{ r.violation_time }}</td>
+                    <td class="small">{{ r.location }}</td>
+                    <td class="fw-bold text-danger">${{ "{:,.2f}".format(r.fine_amount) }}</td>
+                    <td>
+                        <span class="badge badge-status-{{ r.status.lower() }} px-2 py-1 rounded-pill small">
+                            {{ r.status }}
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        {% if r.evidence_image %}
+                        <button type="button" class="btn btn-sm btn-outline-primary"
+                                data-bs-toggle="modal"
+                                data-bs-target="#evidenceImageModal"
+                                data-img-src="{{ url_for('static', filename='uploads/violations/' + r.evidence_image) }}"
+                                data-caption="Report #{{ r.report_number }} - Vehicle {{ r.vehicle.registration_number }}">
+                            <i class="bi bi-eye"></i> Photo
+                        </button>
+                        {% else %}
+                        <span class="text-muted small">No Photo</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">No violation reports registered yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 1. Category Chart
+    const catLabels = {{ cat_labels | tojson }};
+    const catCounts = {{ cat_counts | tojson }};
+    
+    const ctxCat = document.getElementById('categoryChart').getContext('2d');
+    new Chart(ctxCat, {
+        type: 'doughnut',
+        data: {
+            labels: catLabels,
+            datasets: [{
+                data: catCounts,
+                backgroundColor: [
+                    '#2563eb', '#f59e0b', '#ef4444', '#10b981', '#8b5cf6', '#ec4899', '#6366f1'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+
+    // 2. Status Chart
+    const statusDict = {{ status_dict | tojson }};
+    const statusLabels = Object.keys(statusDict);
+    const statusData = Object.values(statusDict);
+
+    const ctxStatus = document.getElementById('statusChart').getContext('2d');
+    new Chart(ctxStatus, {
+        type: 'bar',
+        data: {
+            labels: statusLabels,
+            datasets: [{
+                label: 'Violations Count',
+                data: statusData,
+                backgroundColor: ['#fef3c7', '#d1fae5', '#fee2e2', '#e0f2fe'],
+                borderColor: ['#f59e0b', '#10b981', '#ef4444', '#0284c7'],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true, ticks: { stepSize: 1 } }
+            },
+            plugins: {
+                legend: { display: false }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

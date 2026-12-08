@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Vehicles - Traffic System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="bi bi-car-front text-secondary me-2"></i>Registered Vehicles Database</h3>
+        <p class="text-muted small mb-0">Register vehicles, update specifications, and assign them to owners</p>
+    </div>
+    <button type="button" class="btn btn-warning fw-bold text-dark" data-bs-toggle="modal" data-bs-target="#addVehicleModal">
+        <i class="bi bi-plus-lg me-1"></i> Register Vehicle
+    </button>
+</div>
+
+<!-- Search Bar -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body p-3">
+        <form method="GET" action="{{ url_for('admin.vehicles') }}" class="row g-2 align-items-center">
+            <div class="col-12 col-md-9">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control border-start-0" placeholder="Search by Registration Plate Number, Make, Model, or Owner Name..." value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-12 col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-dark w-100"><i class="bi bi-filter me-1"></i> Search</button>
+                {% if search %}
+                <a href="{{ url_for('admin.vehicles') }}" class="btn btn-outline-secondary"><i class="bi bi-x-circle"></i> Clear</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Vehicles Table -->
+<div class="card shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Registration Plate</th>
+                    <th>Vehicle Owner</th>
+                    <th>Make & Model</th>
+                    <th>Color / Year</th>
+                    <th>Vehicle Type</th>
+                    <th>Violations Filed</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in vehicles %}
+                <tr>
+                    <td>
+                        <span class="badge bg-dark font-monospace text-warning px-3 py-2 fs-6 shadow-sm border border-secondary">
+                            <i class="bi bi-card-heading me-1"></i>{{ v.registration_number }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="fw-semibold">{{ v.owner.user.full_name }}</div>
+                        <div class="text-muted fs-7">Lic: {{ v.owner.license_number }}</div>
+                    </td>
+                    <td class="fw-semibold">{{ v.make }} {{ v.model }}</td>
+                    <td class="small">{{ v.color }} ({{ v.year }})</td>
+                    <td>
+                        <span class="badge bg-light text-dark border border-secondary px-2 py-1 fs-7">
+                            {{ v.vehicle_type }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge bg-danger rounded-pill px-2 py-1">
+                            {{ v.violations.count() }} Violations
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                                data-bs-toggle="modal" data-bs-target="#editVehicleModal{{ v.id }}">
+                            <i class="bi bi-pencil"></i> Edit
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                data-bs-toggle="modal" data-bs-target="#deleteVehicleModal{{ v.id }}">
+                            <i class="bi bi-trash"></i> Delete
+                        </button>
+                    </td>
+                </tr>
+
+                <!-- Edit Vehicle Modal -->
+                <div class="modal fade" id="editVehicleModal{{ v.id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <form method="POST" action="{{ url_for('admin.edit_vehicle', vehicle_id=v.id) }}">
+                                <div class="modal-header bg-slate text-white">
+                                    <h5 class="modal-title fs-6"><i class="bi bi-pencil me-1"></i> Edit Vehicle: {{ v.registration_number }}</h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body text-start">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Registration Plate Number</label>
+                                        <input type="text" name="registration_number" class="form-control font-monospace uppercase" value="{{ v.registration_number }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Assign Owner</label>
+                                        <select name="owner_id" class="form-select" required>
+                                            {% for o in owners_choices %}
+                                            <option value="{{ o.id }}" {% if o.id == v.owner_id %}selected{% endif %}>
+                                                {{ o.user.full_name }} ({{ o.license_number }})
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-6">
+                                            <label class="form-label fw-semibold">Make</label>
+                                            <input type="text" name="make" class="form-control" value="{{ v.make }}" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label fw-semibold">Model</label>
+                                            <input type="text" name="model" class="form-control" value="{{ v.model }}" required>
+                                        </div>
+                                    </div>
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-4">
+                                            <label class="form-label fw-semibold">Color</label>
+                                            <input type="text" name="color" class="form-control" value="{{ v.color }}" required>
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label fw-semibold">Year</label>
+                                            <input type="number" name="year" class="form-control" value="{{ v.year }}" required>
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label fw-semibold">Type</label>
+                                            <select name="vehicle_type" class="form-select">
+                                                <option value="Car" {% if v.vehicle_type == 'Car' %}selected{% endif %}>Car</option>
+                                                <option value="Motorcycle" {% if v.vehicle_type == 'Motorcycle' %}selected{% endif %}>Motorcycle</option>
+                                                <option value="SUV" {% if v.vehicle_type == 'SUV' %}selected{% endif %}>SUV</option>
+                                                <option value="Truck" {% if v.vehicle_type == 'Truck' %}selected{% endif %}>Truck</option>
+                                                <option value="Van" {% if v.vehicle_type == 'Van' %}selected{% endif %}>Van</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Delete Vehicle Modal -->
+                <div class="modal fade" id="deleteVehicleModal{{ v.id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <form method="POST" action="{{ url_for('admin.delete_vehicle', vehicle_id=v.id) }}">
+                                <div class="modal-header bg-danger text-white">
+                                    <h5 class="modal-title fs-6"><i class="bi bi-exclamation-triangle me-1"></i> Confirm Delete Vehicle</h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body text-start">
+                                    Are you sure you want to permanently delete vehicle plate <strong>{{ v.registration_number }}</strong>?
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-danger btn-sm">Delete Vehicle</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">No vehicles registered matching your search criteria.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Vehicle Modal -->
+<div class="modal fade" id="addVehicleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('admin.vehicles') }}">
+                {{ form.hidden_tag() }}
+                <div class="modal-header bg-slate text-white">
+                    <h5 class="modal-title fs-6"><i class="bi bi-plus-circle me-1"></i> Register New Vehicle</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Registration Plate Number</label>
+                            {{ form.registration_number(class="form-control font-monospace text-uppercase", placeholder="e.g. KXA-4491") }}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Select Vehicle Owner</label>
+                            {{ form.owner_id(class="form-select") }}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Make (Manufacturer)</label>
+                            {{ form.make(class="form-control", placeholder="Toyota") }}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Model Name</label>
+                            {{ form.model(class="form-control", placeholder="Corolla") }}
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">Color</label>
+                            {{ form.color(class="form-control", placeholder="Blue") }}
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">Manufacturing Year</label>
+                            {{ form.year(class="form-control", placeholder="2023") }}
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">Vehicle Type</label>
+                            {{ form.vehicle_type(class="form-select") }}
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    {{ form.submit(class="btn btn-warning btn-sm fw-bold text-dark") }}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

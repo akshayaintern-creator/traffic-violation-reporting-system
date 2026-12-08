@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Vehicle Owners - Traffic System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="bi bi-people text-info me-2"></i>Registered Vehicle Owners</h3>
+        <p class="text-muted small mb-0">Manage vehicle owner profiles and driver license records</p>
+    </div>
+    <button type="button" class="btn btn-warning fw-bold text-dark" data-bs-toggle="modal" data-bs-target="#addOwnerModal">
+        <i class="bi bi-person-plus me-1"></i> Register Vehicle Owner
+    </button>
+</div>
+
+<!-- Search Bar -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body p-3">
+        <form method="GET" action="{{ url_for('admin.owners') }}" class="row g-2 align-items-center">
+            <div class="col-12 col-md-9">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" class="form-control border-start-0" placeholder="Search by Owner Name, License Number, Email, or Phone..." value="{{ search }}">
+                </div>
+            </div>
+            <div class="col-12 col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-dark w-100"><i class="bi bi-filter me-1"></i> Search</button>
+                {% if search %}
+                <a href="{{ url_for('admin.owners') }}" class="btn btn-outline-secondary"><i class="bi bi-x-circle"></i> Clear</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Owners Table -->
+<div class="card shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>License #</th>
+                    <th>Owner Full Name</th>
+                    <th>Contact Info</th>
+                    <th>Address</th>
+                    <th>Registered Vehicles</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in owners %}
+                <tr>
+                    <td class="fw-bold font-monospace">
+                        <span class="badge bg-light text-dark border border-secondary px-2 py-1 fs-7">
+                            {{ o.license_number }}
+                        </span>
+                    </td>
+                    <td class="fw-semibold">{{ o.user.full_name }}</td>
+                    <td>
+                        <div class="small fw-semibold">{{ o.user.email }}</div>
+                        <div class="text-muted fs-7"><i class="bi bi-telephone me-1"></i>{{ o.user.phone or 'N/A' }}</div>
+                    </td>
+                    <td class="small text-muted">{{ o.address or 'N/A' }}</td>
+                    <td>
+                        <span class="badge bg-secondary rounded-pill px-2 py-1">
+                            {{ o.vehicles.count() }} Vehicles
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                                data-bs-toggle="modal" data-bs-target="#editOwnerModal{{ o.id }}">
+                            <i class="bi bi-pencil"></i> Edit
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                data-bs-toggle="modal" data-bs-target="#deleteOwnerModal{{ o.id }}">
+                            <i class="bi bi-trash"></i> Delete
+                        </button>
+                    </td>
+                </tr>
+
+                <!-- Edit Owner Modal -->
+                <div class="modal fade" id="editOwnerModal{{ o.id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <form method="POST" action="{{ url_for('admin.edit_owner', owner_id=o.id) }}">
+                                <div class="modal-header bg-slate text-white">
+                                    <h5 class="modal-title fs-6"><i class="bi bi-pencil me-1"></i> Edit Owner: {{ o.user.full_name }}</h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body text-start">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Full Name</label>
+                                        <input type="text" name="full_name" class="form-control" value="{{ o.user.full_name }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Email Address</label>
+                                        <input type="email" name="email" class="form-control" value="{{ o.user.email }}" required>
+                                    </div>
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-6">
+                                            <label class="form-label fw-semibold">Driver License #</label>
+                                            <input type="text" name="license_number" class="form-control font-monospace" value="{{ o.license_number }}" required>
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label fw-semibold">Phone Number</label>
+                                            <input type="text" name="phone" class="form-control" value="{{ o.user.phone }}">
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Address</label>
+                                        <input type="text" name="address" class="form-control" value="{{ o.address }}">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold text-muted">New Password (Optional)</label>
+                                        <input type="password" name="password" class="form-control" placeholder="Leave blank to keep current">
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Delete Owner Modal -->
+                <div class="modal fade" id="deleteOwnerModal{{ o.id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <form method="POST" action="{{ url_for('admin.delete_owner', owner_id=o.id) }}">
+                                <div class="modal-header bg-danger text-white">
+                                    <h5 class="modal-title fs-6"><i class="bi bi-exclamation-triangle me-1"></i> Confirm Delete Owner</h5>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body text-start">
+                                    Are you sure you want to permanently delete vehicle owner <strong>{{ o.user.full_name }}</strong>? This will also remove all associated vehicle registrations and reports.
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-danger btn-sm">Delete Owner</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">No vehicle owners found matching your search.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Owner Modal -->
+<div class="modal fade" id="addOwnerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('admin.owners') }}">
+                {{ form.hidden_tag() }}
+                <div class="modal-header bg-slate text-white">
+                    <h5 class="modal-title fs-6"><i class="bi bi-person-plus me-1"></i> Register New Vehicle Owner</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Username</label>
+                            {{ form.username(class="form-control", placeholder="e.g. owner_jessica") }}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Email Address</label>
+                            {{ form.email(class="form-control", placeholder="jessica@email.com") }}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Full Name</label>
+                            {{ form.full_name(class="form-control", placeholder="Jessica Taylor") }}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Driver License Number</label>
+                            {{ form.license_number(class="form-control font-monospace", placeholder="DL-88201") }}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Phone Number</label>
+                            {{ form.phone(class="form-control", placeholder="555-0182") }}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">Residential Address</label>
+                            {{ form.address(class="form-control", placeholder="123 Park Lane, City") }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Initial Password</label>
+                            {{ form.password(class="form-control", placeholder="Default: owner123") }}
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    {{ form.submit(class="btn btn-warning btn-sm fw-bold text-dark") }}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

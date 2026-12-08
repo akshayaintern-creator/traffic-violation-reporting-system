@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+
+{% block title %}Vehicle Owner Portal - Traffic System{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="bi bi-person-circle text-success me-2"></i>Vehicle Owner Portal</h3>
+        <p class="text-muted small mb-0">Welcome, <strong>{{ current_user.full_name }}</strong> | Driver License: <strong>{{ owner_profile.license_number }}</strong></p>
+    </div>
+    <div>
+        <a href="{{ url_for('owner.my_violations') }}" class="btn btn-outline-danger btn-sm font-monospace">
+            <i class="bi bi-exclamation-triangle me-1"></i> View All My Violations
+        </a>
+    </div>
+</div>
+
+<!-- Stat Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="card card-hover shadow-sm border-0 h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                    <i class="bi bi-car-front"></i>
+                </div>
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase font-monospace">My Registered Vehicles</div>
+                    <div class="fs-3 fw-bold text-slate">{{ my_vehicles | length }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="card card-hover shadow-sm border-0 h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon bg-danger bg-opacity-10 text-danger">
+                    <i class="bi bi-exclamation-octagon"></i>
+                </div>
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase font-monospace">Violations Issued</div>
+                    <div class="fs-3 fw-bold text-slate">{{ my_violations_count }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="card card-hover shadow-sm border-0 h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="stat-icon bg-warning bg-opacity-10 text-dark">
+                    <i class="bi bi-currency-dollar"></i>
+                </div>
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase font-monospace">Pending Penalties</div>
+                    <div class="fs-3 fw-bold text-danger">${{ "{:,.2f}".format(pending_fines) }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- My Registered Vehicles Table -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-slate text-white py-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-car-front me-2 text-warning"></i>My Registered Vehicles</h6>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Registration Plate</th>
+                    <th>Make & Model</th>
+                    <th>Color</th>
+                    <th>Year</th>
+                    <th>Type</th>
+                    <th>Active Violations</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in my_vehicles %}
+                <tr>
+                    <td>
+                        <span class="badge bg-dark font-monospace text-warning px-3 py-2 fs-6 shadow-sm border border-secondary">
+                            <i class="bi bi-card-heading me-1"></i>{{ v.registration_number }}
+                        </span>
+                    </td>
+                    <td class="fw-bold text-slate">{{ v.make }} {{ v.model }}</td>
+                    <td>{{ v.color }}</td>
+                    <td>{{ v.year }}</td>
+                    <td>
+                        <span class="badge bg-light text-dark border border-secondary px-2 py-1 fs-7">
+                            {{ v.vehicle_type }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge bg-danger rounded-pill px-2 py-1">
+                            {{ v.violations.count() }} Violations
+                        </span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">No vehicles currently registered under your driver profile.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Recent Violations Table -->
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-slate"><i class="bi bi-exclamation-triangle me-2 text-danger"></i>Recent Violations Issued Against My Vehicle(s)</h6>
+        <a href="{{ url_for('owner.my_violations') }}" class="btn btn-outline-danger btn-sm">View All Violations</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Report #</th>
+                    <th>Vehicle Plate</th>
+                    <th>Violation Category</th>
+                    <th>Date & Time</th>
+                    <th>Location</th>
+                    <th>Fine Penalty</th>
+                    <th>Status</th>
+                    <th class="text-end">Evidence Photo</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in recent_violations %}
+                <tr>
+                    <td class="fw-bold font-monospace text-primary">{{ r.report_number }}</td>
+                    <td>
+                        <span class="badge bg-dark font-monospace text-warning px-2 py-1 fs-7">
+                            {{ r.vehicle.registration_number }}
+                        </span>
+                    </td>
+                    <td class="fw-semibold">{{ r.category.name }}</td>
+                    <td class="small text-muted">{{ r.violation_date }} {{ r.violation_time }}</td>
+                    <td class="small">{{ r.location }}</td>
+                    <td class="fw-bold text-danger">${{ "{:,.2f}".format(r.fine_amount) }}</td>
+                    <td>
+                        <span class="badge badge-status-{{ r.status.lower() }} px-2 py-1 rounded-pill small">
+                            {{ r.status }}
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        {% if r.evidence_image %}
+                        <button type="button" class="btn btn-sm btn-outline-primary"
+                                data-bs-toggle="modal"
+                                data-bs-target="#evidenceImageModal"
+                                data-img-src="{{ url_for('static', filename='uploads/violations/' + r.evidence_image) }}"
+                                data-caption="Violation Notice #{{ r.report_number }} | Vehicle Plate: {{ r.vehicle.registration_number }}">
+                            <i class="bi bi-eye"></i> View Evidence
+                        </button>
+                        {% else %}
+                        <span class="text-muted small">No Image</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-success fw-semibold">
+                        <i class="bi bi-check-circle fs-4 d-block mb-1"></i>
+                        No violations on record! You have a clean driving history.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

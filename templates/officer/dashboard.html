@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Officer Dashboard - Traffic System{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4 align-items-center">
+    <div class="col-12 col-md-8">
+        <h3 class="fw-bold mb-1"><i class="bi bi-shield-check text-primary me-2"></i>Officer Duty Operations</h3>
+        <p class="text-muted small mb-0">Welcome Officer <strong>{{ current_user.full_name }}</strong> | Badge: <strong>{{ officer_profile.badge_number }}</strong></p>
+    </div>
+    <div class="col-12 col-md-4 text-md-end">
+        <a href="{{ url_for('officer.register_violation') }}" class="btn btn-warning btn-lg fw-bold text-dark shadow-sm">
+            <i class="bi bi-plus-circle me-1"></i> File Violation Report
+        </a>
+    </div>
+</div>
+
+<!-- Officer Duty Card -->
+<div class="row g-4 mb-4">
+    <div class="col-12 col-md-6">
+        <div class="card bg-slate text-white shadow-sm border-0 h-100">
+            <div class="card-body p-4 d-flex align-items-center gap-3">
+                <div class="stat-icon bg-warning text-dark fs-2">
+                    <i class="bi bi-person-badge"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-1">{{ current_user.full_name }}</h5>
+                    <div class="text-warning font-monospace small mb-1"><i class="bi bi-shield me-1"></i>Badge #{{ officer_profile.badge_number }}</div>
+                    <div class="text-light fs-7"><i class="bi bi-building me-1"></i>{{ officer_profile.station_unit }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-body p-4 d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="stat-icon bg-primary bg-opacity-10 text-primary fs-2">
+                        <i class="bi bi-journal-check"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-semibold text-uppercase font-monospace">Reports Filed By You</div>
+                        <div class="fs-2 fw-bold text-slate">{{ my_reports_count }}</div>
+                    </div>
+                </div>
+                <div>
+                    <a href="{{ url_for('officer.my_reports') }}" class="btn btn-outline-primary btn-sm">View History</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Reports Table -->
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0 text-slate"><i class="bi bi-clock-history me-2 text-warning"></i>My Recent Violation Submissions</h6>
+        <a href="{{ url_for('officer.my_reports') }}" class="btn btn-outline-dark btn-sm">All My Reports</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Report #</th>
+                    <th>Vehicle Registration</th>
+                    <th>Violation Category</th>
+                    <th>Date & Time</th>
+                    <th>Location</th>
+                    <th>Penalty Fine</th>
+                    <th>Status</th>
+                    <th class="text-end">Evidence</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in recent_reports %}
+                <tr>
+                    <td class="fw-bold font-monospace text-primary">{{ r.report_number }}</td>
+                    <td>
+                        <span class="badge bg-dark font-monospace text-warning px-2 py-1 fs-7">
+                            {{ r.vehicle.registration_number }}
+                        </span>
+                    </td>
+                    <td class="fw-semibold">{{ r.category.name }}</td>
+                    <td class="small text-muted">{{ r.violation_date }} {{ r.violation_time }}</td>
+                    <td class="small">{{ r.location }}</td>
+                    <td class="fw-bold text-danger">${{ "{:,.2f}".format(r.fine_amount) }}</td>
+                    <td>
+                        <span class="badge badge-status-{{ r.status.lower() }} px-2 py-1 rounded-pill small">
+                            {{ r.status }}
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        {% if r.evidence_image %}
+                        <button type="button" class="btn btn-sm btn-outline-primary"
+                                data-bs-toggle="modal"
+                                data-bs-target="#evidenceImageModal"
+                                data-img-src="{{ url_for('static', filename='uploads/violations/' + r.evidence_image) }}"
+                                data-caption="Report #{{ r.report_number }} - Plate: {{ r.vehicle.registration_number }}">
+                            <i class="bi bi-eye"></i> Photo
+                        </button>
+                        {% else %}
+                        <span class="text-muted small">None</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">You have not submitted any violation reports yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

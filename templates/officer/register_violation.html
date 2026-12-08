@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+
+{% block title %}File Violation Report - Traffic System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-10 col-xl-9">
+        <div class="d-flex align-items-center justify-content-between mb-4">
+            <div>
+                <h3 class="fw-bold mb-1"><i class="bi bi-file-earmark-plus text-warning me-2"></i>File Traffic Violation Incident Report</h3>
+                <p class="text-muted small mb-0">Search vehicle plate, verify owner records, select category, and upload evidence</p>
+            </div>
+            <a href="{{ url_for('officer.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+            </a>
+        </div>
+
+        <form method="POST" action="{{ url_for('officer.register_violation') }}" enctype="multipart/form-data" id="violationReportForm">
+            {{ form.hidden_tag() }}
+
+            <!-- Step 1: Vehicle Lookup Section -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-slate text-white py-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-search me-2 text-warning"></i>Step 1: Vehicle Registration Lookup</h6>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-12 col-md-8">
+                            <label for="registration_number" class="form-label fw-bold">Vehicle Registration Plate Number <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-dark text-warning font-monospace fw-bold"><i class="bi bi-card-heading"></i></span>
+                                {{ form.registration_number(class="form-control font-monospace text-uppercase fs-5 fw-bold", id="regInput", placeholder="e.g. ABC-1234") }}
+                                <button type="button" class="btn btn-primary fw-bold" id="lookupBtn">
+                                    <i class="bi bi-search me-1"></i> Search Vehicle
+                                </button>
+                            </div>
+                            <div class="form-text">Type plate number and click Search to automatically pull vehicle & owner details.</div>
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <div class="small fw-semibold text-muted mb-1">Quick Sample Plates:</div>
+                            <div class="d-flex gap-1 flex-wrap">
+                                <button type="button" class="btn btn-outline-dark btn-sm font-monospace py-0 px-2" onclick="quickFillPlate('ABC-1234')">ABC-1234</button>
+                                <button type="button" class="btn btn-outline-dark btn-sm font-monospace py-0 px-2" onclick="quickFillPlate('XYZ-9988')">XYZ-9988</button>
+                                <button type="button" class="btn btn-outline-dark btn-sm font-monospace py-0 px-2" onclick="quickFillPlate('TRK-5521')">TRK-5521</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Auto-populated Vehicle & Owner Display Card -->
+                    <div id="lookupResultCard" class="mt-4 p-3 bg-light border rounded-3 d-none">
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6 border-end-md">
+                                <h6 class="fw-bold text-primary mb-2"><i class="bi bi-car-front me-1"></i> Vehicle Record</h6>
+                                <div class="row g-1 fs-7">
+                                    <div class="col-5 text-muted">Plate:</div>
+                                    <div class="col-7 font-monospace fw-bold text-dark" id="displayPlate">--</div>
+                                    <div class="col-5 text-muted">Make / Model:</div>
+                                    <div class="col-7 fw-semibold" id="displayMakeModel">--</div>
+                                    <div class="col-5 text-muted">Color / Year:</div>
+                                    <div class="col-7" id="displayColorYear">--</div>
+                                    <div class="col-5 text-muted">Vehicle Type:</div>
+                                    <div class="col-7" id="displayType">--</div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <h6 class="fw-bold text-success mb-2"><i class="bi bi-person-check me-1"></i> Registered Owner Details</h6>
+                                <div class="row g-1 fs-7">
+                                    <div class="col-5 text-muted">Owner Name:</div>
+                                    <div class="col-7 fw-bold text-dark" id="displayOwnerName">--</div>
+                                    <div class="col-5 text-muted">Driver License:</div>
+                                    <div class="col-7 font-monospace" id="displayLicense">--</div>
+                                    <div class="col-5 text-muted">Phone Number:</div>
+                                    <div class="col-7" id="displayPhone">--</div>
+                                    <div class="col-5 text-muted">Email:</div>
+                                    <div class="col-7" id="displayEmail">--</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="lookupAlert" class="mt-3 alert alert-danger d-none mb-0"></div>
+                </div>
+            </div>
+
+            <!-- Step 2: Violation Details Section -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-slate text-white py-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-exclamation-octagon me-2 text-warning"></i>Step 2: Violation Incident Particulars</h6>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-7">
+                            <label for="category_id" class="form-label fw-bold">Violation Category <span class="text-danger">*</span></label>
+                            {{ form.category_id(class="form-select fs-6", id="categorySelect") }}
+                        </div>
+                        <div class="col-12 col-md-5">
+                            <label class="form-label fw-bold">Predefined Fine Penalty Amount</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-danger fw-bold">$</span>
+                                <input type="text" id="displayFineAmount" class="form-control fw-bold text-danger fs-5 bg-light" readonly value="0.00">
+                            </div>
+                            <div class="form-text">Fine amount automatically calculated based on selected category.</div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label for="violation_date" class="form-label fw-bold">Date of Incident <span class="text-danger">*</span></label>
+                            {{ form.violation_date(class="form-control", type="date") }}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="violation_time" class="form-label fw-bold">Time of Incident <span class="text-danger">*</span></label>
+                            {{ form.violation_time(class="form-control", type="time") }}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="location" class="form-label fw-bold">Incident Location / Intersection <span class="text-danger">*</span></label>
+                        {{ form.location(class="form-control", placeholder="e.g. Main Street & 5th Avenue Intersection") }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label fw-bold">Officer Remarks / Observations</label>
+                        {{ form.description(class="form-control", rows="3", placeholder="Describe the violation circumstances, speed reading, or weather/traffic conditions...") }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3: Photographic Evidence Upload -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-slate text-white py-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-camera me-2 text-warning"></i>Step 3: Photographic Evidence Attachment</h6>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-12 col-md-6">
+                            <label for="evidence_image" class="form-label fw-bold">Upload Violation Photo Evidence</label>
+                            {{ form.evidence_image(class="form-control", id="evidenceInput", accept="image/*") }}
+                            <div class="form-text">Attach image proof from camera/LIDAR (JPG, PNG, JPEG max 16MB).</div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <div class="image-preview-container p-2 text-center" id="previewContainer">
+                                <span class="text-muted small" id="previewPlaceholder"><i class="bi bi-image fs-1 d-block"></i>No Photo Selected</span>
+                                <img id="previewImage" src="" alt="Evidence Preview" class="d-none">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="card border-0 bg-transparent mb-5">
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                    <a href="{{ url_for('officer.dashboard') }}" class="btn btn-secondary btn-lg">Cancel</a>
+                    {{ form.submit(class="btn btn-warning btn-lg fw-bold text-dark px-5 shadow", id="submitBtn") }}
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const regInput = document.getElementById('regInput');
+    const lookupBtn = document.getElementById('lookupBtn');
+    const lookupCard = document.getElementById('lookupResultCard');
+    const lookupAlert = document.getElementById('lookupAlert');
+    const categorySelect = document.getElementById('categorySelect');
+    const displayFineAmount = document.getElementById('displayFineAmount');
+
+    const evidenceInput = document.getElementById('evidenceInput');
+    const previewImage = document.getElementById('previewImage');
+    const previewPlaceholder = document.getElementById('previewPlaceholder');
+
+    // 1. Vehicle Lookup AJAX Function
+    function performVehicleLookup() {
+        const plate = regInput.value.trim();
+        if (!plate) {
+            lookupAlert.textContent = 'Please enter a vehicle registration plate number.';
+            lookupAlert.classList.remove('d-none');
+            lookupCard.classList.add('d-none');
+            return;
+        }
+
+        lookupBtn.disabled = true;
+        lookupBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Searching...';
+
+        fetch(`/officer/api/vehicle-lookup/${encodeURIComponent(plate)}`)
+            .then(res => res.json())
+            .then(data => {
+                lookupBtn.disabled = false;
+                lookupBtn.innerHTML = '<i class="bi bi-search me-1"></i> Search Vehicle';
+
+                if (data.found) {
+                    lookupAlert.classList.add('d-none');
+                    lookupCard.classList.remove('d-none');
+
+                    document.getElementById('displayPlate').textContent = data.vehicle.registration_number;
+                    document.getElementById('displayMakeModel').textContent = `${data.vehicle.make} ${data.vehicle.model}`;
+                    document.getElementById('displayColorYear').textContent = `${data.vehicle.color} (${data.vehicle.year})`;
+                    document.getElementById('displayType').textContent = data.vehicle.type;
+
+                    document.getElementById('displayOwnerName').textContent = data.owner.name;
+                    document.getElementById('displayLicense').textContent = data.owner.license_number;
+                    document.getElementById('displayPhone').textContent = data.owner.phone;
+                    document.getElementById('displayEmail').textContent = data.owner.email;
+                } else {
+                    lookupCard.classList.add('d-none');
+                    lookupAlert.textContent = data.message || 'Vehicle not found.';
+                    lookupAlert.classList.remove('d-none');
+                }
+            })
+            .catch(err => {
+                lookupBtn.disabled = false;
+                lookupBtn.innerHTML = '<i class="bi bi-search me-1"></i> Search Vehicle';
+                lookupAlert.textContent = 'Error connecting to vehicle registry database.';
+                lookupAlert.classList.remove('d-none');
+            });
+    }
+
+    lookupBtn.addEventListener('click', performVehicleLookup);
+
+    // Auto lookup if plate typed or selected
+    regInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            performVehicleLookup();
+        }
+    });
+
+    window.quickFillPlate = function(plate) {
+        regInput.value = plate;
+        performVehicleLookup();
+    };
+
+    // 2. Category Fine Calculation AJAX
+    function updateFineForCategory() {
+        const catId = categorySelect.value;
+        if (!catId) return;
+
+        fetch(`/officer/api/category-lookup/${catId}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.found) {
+                    displayFineAmount.value = parseFloat(data.fine_amount).toFixed(2);
+                }
+            });
+    }
+
+    categorySelect.addEventListener('change', updateFineForCategory);
+    updateFineForCategory(); // Trigger on initial render
+
+    // 3. Evidence Image Live Preview
+    evidenceInput.addEventListener('change', function() {
+        const file = this.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImage.src = e.target.result;
+                previewImage.classList.remove('d-none');
+                previewPlaceholder.classList.add('d-none');
+            };
+            reader.readAsDataURL(file);
+        } else {
+            previewImage.src = '';
+            previewImage.classList.add('d-none');
+            previewPlaceholder.classList.remove('d-none');
+        }
+    });
+});
+</script>
+{% endblock %}

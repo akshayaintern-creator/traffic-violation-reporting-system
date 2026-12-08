@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}System Registration - Traffic Violation Portal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center min-vh-75 py-4">
+    <div class="col-12 col-md-10 col-lg-7">
+        <div class="text-center mb-4">
+            <div class="d-inline-flex align-items-center justify-content-center bg-warning text-dark p-3 rounded-circle shadow mb-2">
+                <i class="bi bi-person-plus fs-2"></i>
+            </div>
+            <h3 class="fw-bold text-slate">Account Registration</h3>
+            <p class="text-muted small">Register as a Vehicle Owner, Traffic Officer, or System Administrator</p>
+        </div>
+
+        <div class="card shadow-lg border-0 overflow-hidden">
+            <div class="card-header bg-slate text-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fs-6 font-monospace"><i class="bi bi-card-checklist me-2"></i>USER REGISTRATION FORM</h5>
+                <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-sm font-monospace fs-7">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Login
+                </a>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('auth.register') }}" id="registerForm">
+                    {{ form.hidden_tag() }}
+
+                    <div class="mb-4 p-3 bg-light rounded border">
+                        <label for="role" class="form-label fw-bold text-slate mb-1">
+                            <i class="bi bi-person-badge me-1 text-warning"></i> Registering As (Account Role) <span class="text-danger">*</span>
+                        </label>
+                        {{ form.role(class="form-select form-select-lg font-monospace fw-bold border-warning", id="roleSelect", onchange="updateRoleFields()") }}
+                        <div class="form-text text-muted fs-7 mt-1" id="roleHelp">Select your role to show role-specific required information.</div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label for="full_name" class="form-label fw-semibold text-slate">Full Name <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
+                                {{ form.full_name(class="form-control border-start-0", placeholder="e.g. Jane Doe", required=true) }}
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="username" class="form-label fw-semibold text-slate">Username <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-at"></i></span>
+                                {{ form.username(class="form-control border-start-0", placeholder="e.g. janedoe", required=true) }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label for="email" class="form-label fw-semibold text-slate">Email Address <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
+                                {{ form.email(class="form-control border-start-0", placeholder="janedoe@example.com", required=true) }}
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="phone" class="form-label fw-semibold text-slate">Phone Number</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-telephone"></i></span>
+                                {{ form.phone(class="form-control border-start-0", placeholder="555-0199") }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Owner-Specific Fields -->
+                    <div id="ownerFields" class="row g-3 mb-3">
+                        <div class="col-12 col-md-6">
+                            <label for="license_number" class="form-label fw-semibold text-slate">Driver License Number <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light font-monospace"><i class="bi bi-card-heading"></i></span>
+                                {{ form.license_number(class="form-control border-start-0 font-monospace text-uppercase", id="licenseInput", placeholder="DL-889977") }}
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="address" class="form-label fw-semibold text-slate">Residential Address</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-geo-alt"></i></span>
+                                {{ form.address(class="form-control border-start-0", placeholder="123 Main St, City") }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Officer-Specific Fields -->
+                    <div id="officerFields" class="row g-3 mb-3 d-none">
+                        <div class="col-12 col-md-6">
+                            <label for="badge_number" class="form-label fw-semibold text-slate">Officer Badge Number <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light font-monospace"><i class="bi bi-shield-lock"></i></span>
+                                {{ form.badge_number(class="form-control border-start-0 font-monospace text-uppercase", id="badgeInput", placeholder="BADGE-1024") }}
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="station_unit" class="form-label fw-semibold text-slate">Station / Precinct Unit</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-building"></i></span>
+                                {{ form.station_unit(class="form-control border-start-0", placeholder="e.g. Central Precinct") }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Admin Info Banner -->
+                    <div id="adminFields" class="alert alert-warning border-warning d-flex align-items-center mb-3 d-none">
+                        <i class="bi bi-shield-check fs-3 me-3 text-warning"></i>
+                        <div>
+                            <strong>Administrator Role:</strong> You are registering with administrative privileges to manage all system users, officers, vehicles, categories, and violation reports.
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-12 col-md-6">
+                            <label for="password" class="form-label fw-semibold text-slate">Password <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-key"></i></span>
+                                {{ form.password(class="form-control border-start-0 border-end-0", id="regPassword", placeholder="At least 6 characters", required=true) }}
+                                <button type="button" class="btn btn-outline-secondary toggle-password-btn" data-target="regPassword">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="confirm_password" class="form-label fw-semibold text-slate">Confirm Password <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-key-fill"></i></span>
+                                {{ form.confirm_password(class="form-control border-start-0 border-end-0", id="regConfirmPassword", placeholder="Re-type password", required=true) }}
+                                <button type="button" class="btn btn-outline-secondary toggle-password-btn" data-target="regConfirmPassword">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-warning btn-lg fw-bold text-dark shadow-sm">
+                            <i class="bi bi-check-circle me-1"></i> Complete Registration
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="card-footer bg-light p-3 text-center border-top">
+                <span class="text-muted small">Already have a registered account?</span>
+                <a href="{{ url_for('auth.login') }}" class="fw-bold text-primary text-decoration-none ms-1">
+                    Sign In Here <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function updateRoleFields() {
+    const role = document.getElementById('roleSelect').value;
+    const ownerFields = document.getElementById('ownerFields');
+    const officerFields = document.getElementById('officerFields');
+    const adminFields = document.getElementById('adminFields');
+    const licenseInput = document.getElementById('licenseInput');
+    const badgeInput = document.getElementById('badgeInput');
+    const roleHelp = document.getElementById('roleHelp');
+
+    ownerFields.classList.add('d-none');
+    officerFields.classList.add('d-none');
+    adminFields.classList.add('d-none');
+    
+    if (licenseInput) licenseInput.removeAttribute('required');
+    if (badgeInput) badgeInput.removeAttribute('required');
+
+    if (role === 'owner') {
+        ownerFields.classList.remove('d-none');
+        if (licenseInput) licenseInput.setAttribute('required', 'required');
+        roleHelp.innerText = 'Vehicle Owners can register vehicles, view cited violations, and check fine statuses.';
+    } else if (role === 'officer') {
+        officerFields.classList.remove('d-none');
+        if (badgeInput) badgeInput.setAttribute('required', 'required');
+        roleHelp.innerText = 'Traffic Officers can issue violation tickets and submit evidence reports.';
+    } else if (role === 'admin') {
+        adminFields.classList.remove('d-none');
+        roleHelp.innerText = 'System Administrators can manage officers, owners, categories, and system logs.';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', updateRoleFields);
+</script>
+{% endblock %}
