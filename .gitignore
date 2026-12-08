@@ -1,8 +1,22 @@
+﻿# Node.js
 node_modules/
 build/
 dist/
 coverage/
-.DS_Store
-*.log
-.env*
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyc
+instance/
+
+# Environment variables
+.env
+.env.*
 !.env.example
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
