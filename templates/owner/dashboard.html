@@ -8,7 +8,10 @@
         <h3 class="fw-bold mb-1"><i class="bi bi-person-circle text-success me-2"></i>Vehicle Owner Portal</h3>
         <p class="text-muted small mb-0">Welcome, <strong>{{ current_user.full_name }}</strong> | Driver License: <strong>{{ owner_profile.license_number }}</strong></p>
     </div>
-    <div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('owner.register_vehicle') }}" class="btn btn-warning fw-bold text-dark shadow-sm">
+            + Register New Vehicle
+        </a>
         <a href="{{ url_for('owner.my_violations') }}" class="btn btn-outline-danger btn-sm font-monospace">
             <i class="bi bi-exclamation-triangle me-1"></i> View All My Violations
         </a>

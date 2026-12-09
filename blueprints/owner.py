@@ -1,7 +1,11 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request
+from datetime import datetime
+
+from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app
 from flask_login import login_required, current_user
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from models import db, VehicleOwner, Vehicle, ViolationReport, ViolationCategory
+from forms import OwnerVehicleForm
 from blueprints.auth import role_required
 
 owner_bp = Blueprint('owner', __name__, url_prefix='/owner')
@@ -14,7 +18,7 @@ def dashboard():
         flash('Vehicle owner record not found.', 'danger')
         return redirect(url_for('auth.login'))
 
-    my_vehicles = Vehicle.query.filter_by(owner_id=owner_profile.id).all()
+    my_vehicles = Vehicle.query.filter_by(owner_id=owner_profile.id).order_by(Vehicle.id.desc()).all()
     vehicle_ids = [v.id for v in my_vehicles]
 
     if vehicle_ids:
@@ -35,6 +39,53 @@ def dashboard():
                            pending_fines=pending_fines,
                            total_fines=total_fines,
                            recent_violations=recent_violations)
+
+
+@owner_bp.route('/vehicles/register', methods=['GET', 'POST'])
+@role_required('owner')
+def register_vehicle():
+    owner_profile = current_user.owner_profile
+    if not owner_profile:
+        flash('Vehicle owner record not found.', 'danger')
+        return redirect(url_for('owner.dashboard'))
+
+    form = OwnerVehicleForm()
+    if form.validate_on_submit():
+        reg_num = form.registration_number.data.upper()
+        existing = Vehicle.query.filter(
+            func.upper(Vehicle.registration_number) == reg_num
+        ).first()
+        if existing:
+            flash(f'Vehicle with registration number "{reg_num}" is already registered.', 'danger')
+        else:
+            vehicle = Vehicle(
+                registration_number=reg_num,
+                owner_id=owner_profile.id,
+                make=form.make.data,
+                model=form.model.data,
+                color=form.color.data,
+                year=form.year.data,
+                vehicle_type=form.vehicle_type.data
+            )
+            try:
+                db.session.add(vehicle)
+                db.session.commit()
+            except IntegrityError:
+                db.session.rollback()
+                flash(f'Vehicle with registration number "{reg_num}" is already registered.', 'danger')
+            except SQLAlchemyError:
+                db.session.rollback()
+                current_app.logger.exception('Failed to register vehicle %s for owner %s', reg_num, owner_profile.id)
+                flash('The vehicle could not be registered due to a database error. Please try again.', 'danger')
+            else:
+                flash(f'Vehicle "{reg_num}" registered successfully!', 'success')
+                return redirect(url_for('owner.dashboard'))
+
+    return render_template(
+        'owner/register_vehicle.html',
+        form=form,
+        year_max=datetime.now().year + 1
+    )
 
 
 @owner_bp.route('/my-violations')

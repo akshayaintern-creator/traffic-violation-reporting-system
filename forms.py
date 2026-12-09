@@ -1,7 +1,13 @@
+from datetime import datetime
+
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileField, FileAllowed
 from wtforms import StringField, PasswordField, SubmitField, SelectField, FloatField, TextAreaField, DateField, TimeField, IntegerField
 from wtforms.validators import DataRequired, Email, EqualTo, Length, ValidationError, Optional, NumberRange
+
+
+def _strip_value(value):
+    return value.strip() if value else value
 
 class LoginForm(FlaskForm):
     username = StringField('Username or Email', validators=[DataRequired(), Length(min=1, max=120)])
@@ -76,6 +82,29 @@ class VehicleForm(FlaskForm):
         ('Van', 'Van / Minivan')
     ], validators=[DataRequired()])
     submit = SubmitField('Save Vehicle')
+
+
+class OwnerVehicleForm(FlaskForm):
+    registration_number = StringField(
+        'Vehicle Registration Number',
+        filters=[_strip_value],
+        validators=[DataRequired(), Length(min=2, max=30)]
+    )
+    make = StringField('Vehicle Make', filters=[_strip_value], validators=[DataRequired(), Length(max=50)])
+    model = StringField('Vehicle Model', filters=[_strip_value], validators=[DataRequired(), Length(max=50)])
+    color = StringField('Vehicle Color', filters=[_strip_value], validators=[DataRequired(), Length(max=30)])
+    year = IntegerField(
+        'Manufacturing Year',
+        validators=[DataRequired(), NumberRange(min=1886, max=datetime.now().year + 1)]
+    )
+    vehicle_type = SelectField('Vehicle Type', choices=[
+        ('Car', 'Car / Sedan'),
+        ('Motorcycle', 'Motorcycle / Scooter'),
+        ('SUV', 'SUV / Crossover'),
+        ('Truck', 'Truck / Commercial'),
+        ('Van', 'Van / Minivan')
+    ], validators=[DataRequired()])
+    submit = SubmitField('Register Vehicle')
 
 
 class CategoryForm(FlaskForm):
